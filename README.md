@@ -63,22 +63,42 @@ Aiming to be an all-in-one, friendly to new-users, GUI based backup manager for 
 	- [Authors](#author)
 
 ## ToDo List
-**Software:**
-1. [x] Apt backup
-	1. [ ] Scheduled app backup
-2. [x] Apt restore
 
-**Data:**
-Data backup should have two modes:
-1. [ ] Sync mode- where file(s) or directories are synchronized continuously with another keeping only the latest version. Useful for backing up static data like some script which are updated time to time or security keys like ssh or gpg keys. Use one of the following modes
-    1. [ ] Compressed backup - tar ball of data (Reduces disk-space usage)
-    2. [ ] Rsync: using `rsync`
-    3. [ ] Add option for user-defined time interval to sync data
+LeapTime Manager aims to bring Timeshift’s system backup and restore, Mint Backup Tool’s APT and tarball workflows, luckyBackup’s rsync synchronization, and Syncthing’s local-network backup and sync use case into one tool for Debian and Ubuntu. System backups will use rsync and support local drives, LAN computers over SSH, and mounted network drives. For SFTP destinations, rsync will write to a locally mounted path.
 
-3. [ ] Incremental mode: Where incremental backups are created like any other backup app. Use one of the following modes
-    1. [ ] Compressed backup - tar ball of data (Reduces disk-space usage)
-    2. [ ] Rsync: using `rsync`
-    1. [ ] Add option for user-defined time interval to backup data
+Every GUI operation must also be available through CLI commands and options that run without a desktop session. New features ship with both interfaces in the same commit, using a shared backend. CLI commands must support noninteractive use and report failures through exit status. Each unchecked item below is one feature and one commit, in implementation order.
+
+### APT backups and existing operations
+
+- [x] Export an APT package list from the GUI.
+- [x] Restore selected APT packages from a list in the GUI.
+- [ ] **APT backup CLI** — Export a package list without launching the GUI.
+- [ ] **APT restore CLI** — Restore packages from a saved list with options for package selection and unattended confirmation.
+- [ ] **Scheduled APT backups** — Create, change, and disable a recurring export. Run it with the GUI closed and report the last result and next run.
+- [ ] **One-off tarball backup CLI** — Expose the existing archive creation workflow, including source and exclusion options.
+- [ ] **One-off rsync backup** — Complete the local copy workflow and expose it through the CLI. Record success only when rsync succeeds.
+- [ ] **Tarball data restore** — Restore an existing archive to a chosen directory with an explicit overwrite policy.
+- [ ] **Rsync data restore** — Restore an existing rsync copy to a chosen directory with the same conflict handling.
+- [ ] **Backup inventory CLI** — List registered backups and show their details and locations for headless inspection.
+- [ ] **Backup removal CLI** — Expose backup removal with the same confirmation and deletion behavior as the GUI.
+
+### Data synchronization and version history
+
+- [ ] **Compressed Sync** — Keep one current tar archive for selected files and folders. Publish its replacement only after a successful run.
+- [ ] **Rsync Sync** — Keep one current mirror in a dedicated destination. Make the effect of source deletions explicit.
+- [ ] **Scheduled Sync** — Run either Sync method at a user-defined interval and expose the job’s status.
+- [ ] **Compressed incremental backups** — Store changes in compressed increments and let users restore a selected point in time.
+- [ ] **Rsync incremental backups** — Create dated, browsable restore points that reuse unchanged files and allow recovery from a selected version.
+- [ ] **Scheduled incremental backups** — Run either incremental method at a user-defined interval and expose the job’s status.
+
+### System backups and network destinations
+
+- [ ] **Local rsync system snapshots** — Capture the system to a local drive, preserving metadata needed for restore and excluding runtime filesystems and the backup destination.
+- [ ] **System snapshot restore** — Restore a selected system snapshot from a recovery environment, with a target review and explicit confirmation.
+- [ ] **Mounted network destinations** — Use mounted LAN drives for rsync jobs and fail the job if the selected mount is unavailable.
+- [ ] **Rsync over SSH destinations** — Back up, sync, and restore against an rsync-capable LAN computer over SSH.
+- [ ] **Mounted SFTP destinations** — Configure an SFTP mount for rsync backup, sync, and restore, and check that the mount is available before a run.
+- [ ] **Scheduled system snapshots** — Run system backup at a user-defined interval with the same job controls as scheduled data backups.
 
 ## Download Latest Version
 

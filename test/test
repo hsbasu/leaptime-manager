@@ -1,7 +1,21 @@
 #!/bin/bash
+set -e
+
+case "${1-}" in
+	-u|--uninstall)
+		if [ "$#" -eq 1 ]; then
+			exec ninja uninstall -C builddir
+		fi
+		;;
+esac
+
+if [ "$#" -ne 0 ]; then
+    printf 'Usage: %s [-u|--uninstall]\n' "$0" >&2
+    exit 2
+fi
+
 rm -rf builddir
-meson setup -Dprefix=$HOME/.local builddir
+meson setup -Dprefix="$HOME/.local" builddir
 meson compile -C builddir --verbose
 meson install -C builddir # --dry-run
 leaptime-manager -V
-ninja uninstall -C builddir
