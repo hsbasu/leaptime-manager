@@ -28,17 +28,12 @@ import string
 import time
 import gzip
 import gettext
-import apt
 import apt_pkg
 import logging
 import locale
 
-from gi.repository import GLib
-# from aptdaemon.enums import *
-
 # imports from current package
 from LeaptimeManager.cli_args import APP, LOCALE_DIR
-from LeaptimeManager.database_rw import appbackup_db
 
 # i18n
 locale.bindtextdomain(APP, LOCALE_DIR)
@@ -51,58 +46,37 @@ module_logger = logging.getLogger('LeaptimeManager.appBackup_backend')
 
 class AppBackup_backend():
 	def __init__(self) -> None:
+		from LeaptimeManager.database_rw import appbackup_db
+
 		self.db_manager = appbackup_db()
-	
-	def backup_pkg_list(self, cache):
-		self.cache = cache
-		# package object list of all available packages in all repo
-		allpacks_list = [pack for pack in self.cache.packages]
-		
+
+	@staticmethod
+	def backup_pkg_list(cache):
 		installer_log = "/var/log/installer/initial-status.gz"
-		if not os.path.isfile(installer_log):
-			module_logger.error("%s does not exist." % installer_log)
-			return None
 		try:
-			installer_log = gzip.open(installer_log, "r").read().decode('utf-8').splitlines()
-		except Exception as e:
-			# There are a number of different exceptions here, but there's only one response
-			module_logger.error("Could not get initial installed packages list (check /var/log/installer/initial-status.gz): %s" % str(e))
-			return None
-		initial_status = [x[9:] for x in installer_log if x.startswith("Package: ")]
-		if not initial_status:
-			return None
-		
-		installed_pkgs = []
-		auto_installed_pkgs = []
-		for pack in allpacks_list:
-			# list all installed packages
-			if apt.Package(any, pack).is_installed:
-				installed_pkgs.append(pack.name)
-				# module_logger.debug(pack.name, " is installed.")
-			# list all auto-installed packages
-			if apt_pkg.DepCache(self.cache).is_auto_installed(pack):
-				auto_installed_pkgs.append(pack.name)
-				# module_logger.debug(pack.name, " is auto installed.")
-		
-		# sort installed packages and auto-installed packages
-		installed_pkgs.sort()
-		auto_installed_pkgs.sort()
-		# find packages marked as manual
-		marked_manual_pakgs = []
-		for pack in installed_pkgs:
-			if pack not in auto_installed_pkgs:
-				marked_manual_pakgs.append(pack)
-		
-		# Manually installed packages
-		installed_packages = []
-		for pack in installed_pkgs:
-			if pack not in initial_status:
-				if pack in marked_manual_pakgs:
-					installed_packages += [pack]
-		
-		return installed_packages
-	
+			with gzip.open(installer_log, "rt", encoding="utf-8") as source:
+				initial_packages = {
+					line[9:].strip() for line in source if line.startswith("Package: ")
+				}
+		except FileNotFoundError:
+			initial_packages = set()
+
+		depcache = apt_pkg.DepCache(cache)
+		return sorted({
+			pkg.name for pkg in cache.packages
+			if pkg.current_ver and not depcache.is_auto_installed(pkg)
+			and pkg.name not in initial_packages
+		})
+
+	@staticmethod
+	def write_package_list(file_path, packages, mode="w"):
+		with open(file_path, mode, encoding="utf-8") as output:
+			for name in packages:
+				output.write("%s\tinstall\n" % name)
+
 	def create_installed_pkg_list(self, cache):
+		from gi.repository import GLib
+
 		self.cache = cache
 		self.installed_packages = self.backup_pkg_list(self.cache)
 		package_records = apt_pkg.PackageRecords(self.cache)
@@ -129,10 +103,7 @@ class AppBackup_backend():
 		self.filename = backup_name+"_"+time.strftime("%Y-%m-%d-%H%M", time_now)+"-packages.list"
 		file_path = os.path.join(backup_dest, self.filename)
 		installed_pkg_list = self.create_installed_pkg_list(cache)
-		with open(file_path, "w") as f:
-			for row in installed_pkg_list:
-				if row[0]:
-					f.write("%s\t%s\n" % (row[1], "install"))
+		self.write_package_list(file_path, (row[1] for row in installed_pkg_list if row[0]))
 		self.repeat = ""
 		app_backup_dict = {
 			"uuid" : uuid,

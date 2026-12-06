@@ -30,7 +30,6 @@ import sys
 # imports from current package
 from LeaptimeManager.common import LOGFILE, __version__
 from LeaptimeManager.cli_args import APP, LOCALE_DIR, command_line_args
-from LeaptimeManager.gui import run_LTMwindow
 
 
 # i18n
@@ -39,61 +38,61 @@ gettext.bindtextdomain(APP, LOCALE_DIR)
 gettext.textdomain(APP)
 _ = gettext.gettext
 
-setproctitle.setproctitle(APP)
-
-# Parse arguments
-parser = command_line_args()
-args = parser.parse_args()
-
-if args.show_version:
-    print("%s: version %s" % (APP, __version__))
-    sys.exit(0)
-
-# Create logger
-logger = logging.getLogger('LeaptimeManager')
-# Set logging level
-logger.setLevel(logging.DEBUG)
-# create log formatter
-log_format = logging.Formatter('%(asctime)s %(name)s:%(lineno)d - %(levelname)s: %(message)s')
-
-# create file handler which logs only info messages
-fHandler = logging.FileHandler(LOGFILE)
-# Set level for FileHandler
-fHandler.setLevel(logging.INFO)
-
-# add formatter to the fHandler
-fHandler.setFormatter(log_format)
-
-# add the handler to the logger
-logger.addHandler(fHandler)
-
-if args.show_debug:
-	# be verbose only when "-v[erbose]" is supplied
-	# Create StreamHandler which logs even debug messages
-	cHandler = logging.StreamHandler()
-	# Set level for StreamHandler
-	cHandler.setLevel(logging.DEBUG)
-	
-	# add formatter to the handler
-	cHandler.setFormatter(log_format)
-	
-	# add the handler to the logger
-	logger.addHandler(cHandler)
-
-# module logger
 module_logger = logging.getLogger('LeaptimeManager.main')
 
-def start_LTMCli():
-	module_logger.info(_("Command line options are not available yet. Work In Progress..."))
-	parser.print_help()
-	sys.exit(0)
 
-if args.start_window:
-	# start GUI from terminal
-	module_logger.debug(_("Starting GUI from terminal..."))
-	# initiaing app window
-	run_LTMwindow()
-	sys.exit(0)
-else:
-	# initiaing cli
-	start_LTMCli()
+def start_LTMCli():
+	parser = command_line_args()
+	args = parser.parse_args()
+	setproctitle.setproctitle(APP)
+
+	if args.show_version:
+		print("%s: version %s" % (APP, __version__))
+		return 0
+
+	if args.start_window and args.command:
+		parser.error(_("--gui cannot be used with a command"))
+
+	if args.command == "apt-backup":
+		try:
+			import apt_pkg
+			from LeaptimeManager.appBackup_backend import AppBackup_backend
+		except ImportError as error:
+			print(_("APT backup failed: %s") % error, file=sys.stderr)
+			return 1
+
+		try:
+			apt_pkg.init()
+			packages = AppBackup_backend.backup_pkg_list(apt_pkg.Cache(None))
+			AppBackup_backend.write_package_list(args.output, packages, mode="x")
+		except (OSError, EOFError, UnicodeError, apt_pkg.Error) as error:
+			print(_("APT backup failed: %s") % error, file=sys.stderr)
+			return 1
+
+		return 0
+
+	if args.start_window:
+		from LeaptimeManager.gui import run_LTMwindow
+
+		logger = logging.getLogger('LeaptimeManager')
+		logger.setLevel(logging.DEBUG)
+		log_format = logging.Formatter(
+			'%(asctime)s %(name)s:%(lineno)d - %(levelname)s: %(message)s'
+		)
+		file_handler = logging.FileHandler(LOGFILE)
+		file_handler.setLevel(logging.INFO)
+		file_handler.setFormatter(log_format)
+		logger.addHandler(file_handler)
+
+		if args.show_debug:
+			stream_handler = logging.StreamHandler()
+			stream_handler.setLevel(logging.DEBUG)
+			stream_handler.setFormatter(log_format)
+			logger.addHandler(stream_handler)
+
+		module_logger.debug(_("Starting GUI from terminal..."))
+		run_LTMwindow()
+		return 0
+
+	parser.print_help()
+	return 0

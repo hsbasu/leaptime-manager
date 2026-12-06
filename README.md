@@ -72,7 +72,7 @@ Every GUI operation must also be available through CLI commands and options that
 
 - [x] Export an APT package list from the GUI.
 - [x] Restore selected APT packages from a list in the GUI.
-- [ ] **APT backup CLI** — Export a package list without launching the GUI.
+- [x] **APT backup CLI** — Export a package list without launching the GUI.
 - [ ] **APT restore CLI** — Restore packages from a saved list with options for package selection and unattended confirmation.
 - [ ] **Scheduled APT backups** — Create, change, and disable a recurring export. Run it with the GUI closed and report the last result and next run.
 - [ ] **One-off tarball backup CLI** — Expose the existing archive creation workflow, including source and exclusion options.
@@ -235,6 +235,15 @@ After it is installed, run `leaptime-manager` from terminal or use the `leaptime
 2. From instructions for [Debian/Ubuntu based systems](#debianubuntu-based-systems), follow **Option 1**.
 
 ## User Manual
+
+Use the following command to export a restore-compatible APT package list without a desktop session.
+
+```sh
+leaptime-manager apt-backup --output packages.list
+```
+
+Choose a new output file. The command excludes packages recorded by the OS
+installer when its package list is available. Run `leaptime-manager apt-backup --help` for command options.
 Coming Soon or create a PR.
 
 ## Issue Tracking and Contributing
