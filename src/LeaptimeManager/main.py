@@ -24,7 +24,9 @@
 import gettext
 import locale
 import logging
+import os
 import setproctitle
+import subprocess
 import sys
 
 # imports from current package
@@ -39,6 +41,64 @@ gettext.textdomain(APP)
 _ = gettext.gettext
 
 module_logger = logging.getLogger('LeaptimeManager.main')
+
+
+def restore_apt_packages(args):
+	try:
+		import apt_pkg
+		from LeaptimeManager.appBackup_backend import AppBackup_backend
+	except ImportError as error:
+		print(_("APT restore failed: %s") % error, file=sys.stderr)
+		return 1
+
+	try:
+		names = AppBackup_backend.read_package_list(args.input)
+		if args.package:
+			selected = set(args.package)
+			unknown = selected.difference(names)
+			if unknown:
+				raise ValueError(_("Packages not in the saved list: %s") % ", ".join(sorted(unknown)))
+			names = [name for name in names if name in selected]
+
+		apt_pkg.init()
+		packages = []
+		unavailable = []
+		for name, candidate in AppBackup_backend.restore_candidates(apt_pkg.Cache(None), names):
+			if candidate is None:
+				unavailable.append(name)
+			else:
+				packages.append("%s=%s" % (name, candidate.ver_str))
+
+		if unavailable:
+			raise ValueError(_("No downloadable candidate for: %s") % ", ".join(unavailable))
+		if not packages:
+			print(_("No packages need to be installed."))
+			return 0
+		if not (args.dry_run or args.yes or sys.stdin.isatty()):
+			raise ValueError(_("Use --yes to restore packages without a terminal."))
+
+		command = ["apt-get", "--no-remove", "install", "--"] + packages
+		if args.dry_run or not args.yes:
+			subprocess.run(command[:1] + ["--simulate"] + command[1:], check=True)
+			if args.dry_run:
+				return 0
+			answer = input(_("Install these packages? [y/N] ")).strip().lower()
+			if answer not in ("y", "yes"):
+				print(_("APT restore cancelled."), file=sys.stderr)
+				return 1
+
+		env = dict(os.environ, DEBIAN_FRONTEND="noninteractive")
+		subprocess.run(
+			command[:1] + ["--assume-yes"] + command[1:],
+			check=True, stdin=subprocess.DEVNULL, env=env,
+		)
+	except (OSError, ValueError, EOFError, apt_pkg.Error, subprocess.CalledProcessError) as error:
+		print(_("APT restore failed: %s") % error, file=sys.stderr)
+		return 1
+	except KeyboardInterrupt:
+		print(_("APT restore cancelled."), file=sys.stderr)
+		return 130
+	return 0
 
 
 def start_LTMCli():
@@ -70,6 +130,9 @@ def start_LTMCli():
 			return 1
 
 		return 0
+
+	if args.command == "apt-restore":
+		return restore_apt_packages(args)
 
 	if args.start_window:
 		from LeaptimeManager.gui import run_LTMwindow

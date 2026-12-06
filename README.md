@@ -73,7 +73,7 @@ Every GUI operation must also be available through CLI commands and options that
 - [x] Export an APT package list from the GUI.
 - [x] Restore selected APT packages from a list in the GUI.
 - [x] **APT backup CLI** — Export a package list without launching the GUI.
-- [ ] **APT restore CLI** — Restore packages from a saved list with options for package selection and unattended confirmation.
+- [x] **APT restore CLI** — Restore packages from a saved list with options for package selection and unattended confirmation.
 - [ ] **Scheduled APT backups** — Create, change, and disable a recurring export. Run it with the GUI closed and report the last result and next run.
 - [ ] **One-off tarball backup CLI** — Expose the existing archive creation workflow, including source and exclusion options.
 - [ ] **One-off rsync backup** — Complete the local copy workflow and expose it through the CLI. Record success only when rsync succeeds.
@@ -244,6 +244,14 @@ leaptime-manager apt-backup --output packages.list
 
 Choose a new output file. The command excludes packages recorded by the OS
 installer when its package list is available. Run `leaptime-manager apt-backup --help` for command options.
+
+Preview a restore with `leaptime-manager apt-restore packages.list --dry-run`.
+By default, restore considers every package in the file. Repeat `--package NAME`
+to select specific entries. Already-installed packages are skipped. A selected
+package without a downloadable candidate stops the restore before installation.
+
+Run `sudo leaptime-manager apt-restore packages.list` to review and confirm the
+install. Add `--yes` for unattended execution.
 Coming Soon or create a PR.
 
 ## Issue Tracking and Contributing
