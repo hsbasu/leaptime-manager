@@ -5,6 +5,7 @@ data/org.mamolinux.leaptime-manager.gschema.xml.in
 src/LeaptimeManager/about_window.py
 src/LeaptimeManager/appBackup.py
 src/LeaptimeManager/appBackup_backend.py
+src/LeaptimeManager/apt_schedule.py
 src/LeaptimeManager/cli_args.py
 src/LeaptimeManager/common.py
 src/LeaptimeManager/dataBackup.py

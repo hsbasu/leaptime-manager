@@ -73,4 +73,16 @@ def command_line_args():
 		"-n", "--dry-run", action="store_true", help=_("Simulate the restore without installing packages"),
 	)
 
+	from LeaptimeManager.apt_schedule import FREQUENCIES
+
+	schedule = apt_operations.add_parser("schedule", help=_("Manage recurring APT backups"))
+	actions = schedule.add_subparsers(dest="schedule_action", metavar="{set,status,disable,run}")
+	actions.required = True
+	configure = actions.add_parser("set", help=_("Create or change the backup schedule"))
+	configure.add_argument("--frequency", required=True, choices=FREQUENCIES)
+	configure.add_argument("--destination", required=True, metavar="DIRECTORY")
+	actions.add_parser("status", help=_("Show the current schedule and last result"))
+	actions.add_parser("disable", help=_("Disable recurring exports"))
+	actions.add_parser("run", help=_("Export once using the enabled schedule"))
+
 	return parser

@@ -218,7 +218,25 @@ package without a downloadable candidate stops the restore before installation.
 
 Run `sudo leaptime-manager apt restore packages.list` to review and confirm the
 install. Add `--yes` for unattended execution.
-Coming Soon or create a PR.
+### Schedule APT package exports
+
+Set up recurring exports into an existing directory with your regular user account.
+
+```sh
+leaptime-manager apt schedule set --frequency daily --destination "$HOME/backups"
+leaptime-manager apt schedule status
+leaptime-manager apt schedule disable
+```
+
+Run `set` again to change the frequency or destination. Hourly, daily, and weekly
+schedules follow the system's local calendar. Each run writes a separate
+restore-compatible `*-packages.list` file. `status` shows the next run and the
+last export result, including the file path or the reason it failed.
+
+The systemd user timer runs with the GUI closed. For unattended runs after
+logout and before login, the systemd user manager must stay running. Where
+permitted, enable it with `loginctl enable-linger "$USER"`. Otherwise, a
+missed run is picked up when the user timer becomes active again.
 
 ## Issue Tracking and Contributing
 If you are interested to contribute and enrich the code, you are most welcome. You can do it by:

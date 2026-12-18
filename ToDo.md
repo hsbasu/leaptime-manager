@@ -8,11 +8,11 @@ Use `leaptime-manager <feature> <operation> [options]` for new commands.
 
 | Feature | Operations |
 |---|---|
-| `apt` | `backup`, `restore` |
+| `apt` | `backup`, `restore`, `schedule` |
 | `data` | `backup`, `restore`, `sync` |
 | `system` | `backup`, `restore` |
 
-### APT backups and existing operations
+### APT backup and restore
 
 - [x] Export an APT package list from the GUI.
 - [x] Restore selected APT packages from a list in the GUI.
@@ -22,10 +22,20 @@ Use `leaptime-manager <feature> <operation> [options]` for new commands.
 | 1 | [x] | Add APT backup CLI | Export the installed package list from a headless system using the existing backup workflow. |
 | 2 | [x] | Add APT restore CLI | Restore selected packages from a saved list, with an option for unattended confirmation. |
 | 3 | [ ] | Schedule APT backups | Create, change, and disable recurring exports. Run with the GUI closed and report the last result and next run. |
+
+### User data backup and restore
+
+| # | Done | Feature | What it delivers |
+|---:|:---:|---|---|
 | 4 | [ ] | Add one-off tarball backup CLI | Expose the existing archive creation workflow with source, destination, compression, and exclusion options. |
 | 5 | [ ] | Complete one-off rsync backup | Copy selected files and folders locally through the GUI or CLI. Record success only when rsync succeeds. |
 | 6 | [ ] | Restore data from a tar archive | Restore a saved archive to a chosen directory with an explicit overwrite policy. |
 | 7 | [ ] | Restore data from an rsync copy | Restore a saved rsync copy to a chosen directory with the same conflict handling. |
+
+### Backup management
+
+| # | Done | Feature | What it delivers |
+|---:|:---:|---|---|
 | 8 | [ ] | Add backup inventory CLI | List registered backups and show their details and locations. |
 | 9 | [ ] | Add backup removal CLI | Remove registered backups with the same confirmation and deletion behavior as the GUI. |
 

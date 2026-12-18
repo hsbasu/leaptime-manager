@@ -114,21 +114,33 @@ def start_LTMCli():
 		parser.error(_("--gui cannot be used with a command"))
 
 	if (args.feature, args.operation) == ("apt", "backup"):
-		try:
-			import apt_pkg
-			from LeaptimeManager.appBackup_backend import AppBackup_backend
-		except ImportError as error:
-			print(_("APT backup failed: %s") % error, file=sys.stderr)
-			return 1
+		from LeaptimeManager.apt_schedule import export_packages
 
 		try:
-			apt_pkg.init()
-			packages = AppBackup_backend.backup_pkg_list(apt_pkg.Cache(None))
-			AppBackup_backend.write_package_list(args.output, packages, mode="x")
-		except (OSError, EOFError, UnicodeError, apt_pkg.Error) as error:
+			export_packages(args.output)
+		except (ImportError, OSError, EOFError, ValueError) as error:
 			print(_("APT backup failed: %s") % error, file=sys.stderr)
 			return 1
+		return 0
 
+	if (args.feature, args.operation) == ("apt", "schedule"):
+		from LeaptimeManager.apt_schedule import AptSchedule, describe_status
+
+		schedule = AptSchedule()
+		try:
+			if args.schedule_action == "set":
+				schedule.configure(args.frequency, args.destination)
+			elif args.schedule_action == "disable":
+				schedule.disable()
+			elif args.schedule_action == "run":
+				path = schedule.run()
+				if path is not None:
+					print(path)
+			else:
+				print("\n".join(describe_status(schedule.status())))
+		except (ImportError, OSError, EOFError, ValueError, RuntimeError) as error:
+			print(_("APT backup schedule failed: %s") % error, file=sys.stderr)
+			return 1
 		return 0
 
 	if (args.feature, args.operation) == ("apt", "restore"):
