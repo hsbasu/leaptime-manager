@@ -21,7 +21,7 @@ Use `leaptime-manager <feature> <operation> [options]` for new commands.
 |---:|:---:|---|---|
 | 1 | [x] | Add APT backup CLI | Export the installed package list from a headless system using the existing backup workflow. |
 | 2 | [x] | Add APT restore CLI | Restore selected packages from a saved list, with an option for unattended confirmation. |
-| 3 | [ ] | Schedule APT backups | Create, change, and disable recurring exports. Run with the GUI closed and report the last result and next run. |
+| 3 | [x] | Schedule APT backups | Create, change, and disable recurring exports. Run with the GUI closed and report the last result and next run. |
 
 ### User data backup and restore
 

@@ -220,7 +220,8 @@ Run `sudo leaptime-manager apt restore packages.list` to review and confirm the
 install. Add `--yes` for unattended execution.
 ### Schedule APT package exports
 
-Set up recurring exports into an existing directory with your regular user account.
+Open **Schedule APT Backups** from the APT Packages screen, or set up recurring
+exports into an existing directory from your regular user account.
 
 ```sh
 leaptime-manager apt schedule set --frequency daily --destination "$HOME/backups"

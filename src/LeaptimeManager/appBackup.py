@@ -42,6 +42,7 @@ from aptdaemon.gtk3widgets import (AptConfirmDialog, AptErrorDialog,
 from LeaptimeManager.cli_args import APP, LOCALE_DIR
 from LeaptimeManager.database_rw import appbackup_db
 from LeaptimeManager.appBackup_backend import AppBackup_backend
+from LeaptimeManager.apt_schedule import AptSchedule, FREQUENCIES, describe_status
 from LeaptimeManager.dialogs import show_message, delete_confirm
 
 # i18n
@@ -65,6 +66,7 @@ class AppBackup():
 		self.stack = stack
 		self.db_manager = appbackup_db()
 		self.backup_manager = AppBackup_backend()
+		self.builder.get_object("apt_schedule_button").connect("clicked", self.show_apt_schedule)
 		
 		# Acivate action buttons
 		self.edit_button = edit_button
@@ -139,6 +141,71 @@ class AppBackup():
 		
 		self.selected_appbackup = None
 	
+	def show_apt_schedule(self, _button):
+		schedule = AptSchedule()
+		dialog = Gtk.Dialog(title=_("Schedule APT Backups"), transient_for=self.window, modal=True)
+		dialog.set_default_size(480, -1)
+		dialog.add_button(_("Refresh"), Gtk.ResponseType.HELP)
+		disable = dialog.add_button(_("Disable Schedule"), Gtk.ResponseType.REJECT)
+		save = dialog.add_button(_("Save Schedule"), Gtk.ResponseType.APPLY)
+		dialog.add_button(_("Close"), Gtk.ResponseType.CLOSE)
+		dialog.set_default_response(Gtk.ResponseType.CLOSE)
+
+		grid = Gtk.Grid(column_spacing=12, row_spacing=10, margin=12)
+		dialog.get_content_area().pack_start(grid, True, True, 0)
+		frequency = Gtk.ComboBoxText()
+		for key, label in FREQUENCIES.items():
+			frequency.append(key, label)
+		frequency.set_active_id("daily")
+		frequency_label = Gtk.Label.new_with_mnemonic(_("_Frequency"))
+		frequency_label.set_mnemonic_widget(frequency)
+		frequency_label.set_xalign(0)
+		grid.attach(frequency_label, 0, 0, 1, 1)
+		grid.attach(frequency, 1, 0, 1, 1)
+
+		destination = Gtk.FileChooserButton(
+			title=_("Choose a backup directory"), action=Gtk.FileChooserAction.SELECT_FOLDER,
+			hexpand=True,
+		)
+		destination_label = Gtk.Label.new_with_mnemonic(_("_Destination"))
+		destination_label.set_mnemonic_widget(destination)
+		destination_label.set_xalign(0)
+		grid.attach(destination_label, 0, 1, 1, 1)
+		grid.attach(destination, 1, 1, 1, 1)
+		status_label = Gtk.Label(xalign=0, wrap=True, selectable=True, max_width_chars=62)
+		grid.attach(status_label, 0, 2, 2, 1)
+
+		save.set_sensitive(False)
+		destination.connect("selection-changed", lambda chooser: save.set_sensitive(bool(chooser.get_filename())))
+		dialog.show_all()
+		try:
+			settings = schedule.settings()
+			if settings:
+				frequency.set_active_id(settings["frequency"])
+				destination.set_filename(settings["destination"])
+			while True:
+				try:
+					status = schedule.status()
+					status_label.set_text("\n".join(describe_status(status)))
+					disable.set_sensitive(status["enabled"] or bool(status["next_run"]))
+				except (OSError, ValueError, RuntimeError) as error:
+					status_label.set_text(_("Could not load the APT backup schedule: %s") % error)
+					disable.set_sensitive(False)
+				response = dialog.run()
+				try:
+					if response == Gtk.ResponseType.APPLY:
+						schedule.configure(frequency.get_active_id(), destination.get_filename())
+					elif response == Gtk.ResponseType.REJECT:
+						schedule.disable()
+					elif response != Gtk.ResponseType.HELP:
+						break
+				except (OSError, ValueError, RuntimeError) as error:
+					show_message(dialog, _("APT backup schedule failed: %s") % error, Gtk.MessageType.ERROR)
+		except (OSError, ValueError) as error:
+			show_message(dialog, _("Could not load the APT backup schedule: %s") % error, Gtk.MessageType.ERROR)
+		finally:
+			dialog.destroy()
+
 	def back_callback(self, widget):
 		# Back button
 		page = self.stack.get_visible_child_name()
