@@ -55,4 +55,18 @@ def command_line_args():
 		help=_("Write the package list to a new file"),
 	)
 
+	apt_restore = subcommands.add_parser(
+		"apt-restore", help=_("Restore packages from a saved APT package list"),
+	)
+	apt_restore.add_argument("input", metavar="FILE", help=_("Saved package list"))
+	apt_restore.add_argument(
+		"-p", "--package", action="append", metavar="NAME",
+		help=_("Restore only this package from the list. Repeat for multiple packages."),
+	)
+	confirmation = apt_restore.add_mutually_exclusive_group()
+	confirmation.add_argument("-y", "--yes", action="store_true", help=_("Install without prompting"))
+	confirmation.add_argument(
+		"-n", "--dry-run", action="store_true", help=_("Simulate the restore without installing packages"),
+	)
+
 	return parser

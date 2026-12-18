@@ -282,20 +282,19 @@ class AppBackup():
 		self.backup_src = filechooser.get_filename()
 		# Check the file validity
 		try:
-			with open(self.backup_src, "r") as source:
-				for line in source:
-					line = line.rstrip("\r\n")
-					if line != "":
-						if not line.endswith("\tinstall") and not line.endswith(" install"):
-							show_message(self.window, _("The selected file is not a valid software selection."))
-							self.button_forward.set_sensitive(False)
-							return
-			module_logger.debug(_("Validation passed for restore file: %s" % self.backup_src))
-			self.button_forward.set_sensitive(True)
-		except Exception as detail:
-			show_message(self.window, _("An error occurred while reading the file."))
+			self.backup_manager.read_package_list(self.backup_src)
+		except ValueError as detail:
+			show_message(self.window, _("The selected file is not a valid software selection."))
+			self.button_forward.set_sensitive(False)
 			module_logger.debug(detail)
-	
+		except (OSError, TypeError) as detail:
+			show_message(self.window, _("An error occurred while reading the file."))
+			self.button_forward.set_sensitive(False)
+			module_logger.debug(detail)
+		else:
+			module_logger.debug(_("Validation passed for restore file: %s") % self.backup_src)
+			self.button_forward.set_sensitive(True)
+
 	def restore_pkg_load_from_file(self, widget=None):
 		# Load package list into treeview
 		apt_pkg.init()
@@ -306,37 +305,24 @@ class AppBackup():
 		model = Gtk.ListStore(bool, str, bool, str)
 		self.treeview_restore_list.set_model(model)
 		try:
-			with open(self.backup_src, "r") as f:
-				source = f.readlines()
+			names = self.backup_manager.read_package_list(self.backup_src)
 			package_records = apt_pkg.PackageRecords(self.cache)
-			depcache = apt_pkg.DepCache(self.cache)
-			for line in source:
-				try:
-					if not line.strip() or line.startswith("#"):
-						continue
-					name = line.strip().replace(" install", "").replace("\tinstall", "")
-					if not name:
-						continue
-					error = "%s\n<small>%s</small>" % (name, _("Could not locate the package."))
-					if name in self.cache:
-						pkg = self.cache[name]
-						if not pkg.current_ver:
-							candidate = depcache.get_candidate_ver(pkg)
-							if candidate and candidate.downloadable:
-								package_records.lookup(candidate.translated_description.file_list[0])
-								summary = package_records.short_desc
-								status = "%s\n<small>%s</small>" % (name, GLib.markup_escape_text(summary))
-								model.append([True, status, True, pkg.name])
-							else:
-								model.append([False, error, False, pkg.name])
-					else:
-						model.append([False, error, False, error])
-				except Exception as inner_detail:
-					print("Error while reading '%s'." % line.strip())
-					print(inner_detail)
+			for name, candidate in self.backup_manager.restore_candidates(self.cache, names):
+				if candidate is None:
+					status = "%s\n<small>%s</small>" % (name, _("Could not locate the package."))
+					model.append([False, status, False, name])
+					continue
+				status = name
+				description = candidate.translated_description
+				if description and description.file_list:
+					package_records.lookup(description.file_list[0])
+					status = "%s\n<small>%s</small>" % (
+						name, GLib.markup_escape_text(package_records.short_desc)
+					)
+				model.append([True, status, True, name])
 		except Exception as detail:
 			show_message(self.window, _("An error occurred while reading the file."))
-			print (detail)
+			module_logger.debug(detail)
 		if len(model) == 0:
 			self.stack.set_visible_child_name("apprestore_page3")
 			self.button_forward.show()

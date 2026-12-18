@@ -24,6 +24,7 @@
 # import the necessary modules!
 import os
 import random
+import re
 import string
 import time
 import gzip
@@ -43,6 +44,9 @@ _ = gettext.gettext
 
 # logger
 module_logger = logging.getLogger('LeaptimeManager.appBackup_backend')
+
+# Accept Debian package names with an optional architecture qualifier.
+PACKAGE_NAME = re.compile(r"[a-z0-9][a-z0-9+.-]+(?::[a-z0-9][a-z0-9-]*)?")
 
 class AppBackup_backend():
 	def __init__(self) -> None:
@@ -73,6 +77,34 @@ class AppBackup_backend():
 		with open(file_path, mode, encoding="utf-8") as output:
 			for name in packages:
 				output.write("%s\tinstall\n" % name)
+
+	@staticmethod
+	def read_package_list(file_path):
+		packages = {}
+		with open(file_path, encoding="utf-8") as source:
+			for number, line in enumerate(source, 1):
+				line = line.strip()
+				if not line or line.startswith("#"):
+					continue
+				fields = line.split()
+				if (len(fields) != 2 or fields[1] != "install"
+						or not PACKAGE_NAME.fullmatch(fields[0])):
+					raise ValueError(_("Invalid package selection on line %d.") % number)
+				packages[fields[0]] = None
+		return list(packages)
+
+	@staticmethod
+	def restore_candidates(cache, names):
+		"""Yield each missing package and its downloadable candidate, if available."""
+		depcache = apt_pkg.DepCache(cache)
+		for name in names:
+			if name not in cache:
+				yield name, None
+				continue
+			package = cache[name]
+			if not package.current_ver:
+				candidate = depcache.get_candidate_ver(package)
+				yield name, candidate if candidate and candidate.downloadable else None
 
 	def create_installed_pkg_list(self, cache):
 		from gi.repository import GLib

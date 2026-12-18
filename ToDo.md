@@ -5,7 +5,7 @@ Each numbered row is one feature and one commit. Every new GUI operation ships w
 | # | Done | Commit | What it delivers |
 |---:|:---:|---|---|
 | 1 | [x] | Add APT backup CLI | Export the installed package list from a headless system using the existing backup workflow. |
-| 2 | [ ] | Add APT restore CLI | Restore selected packages from a saved list, with an option for unattended confirmation. |
+| 2 | [x] | Add APT restore CLI | Restore selected packages from a saved list, with an option for unattended confirmation. |
 | 3 | [ ] | Schedule APT backups | Create, change, and disable recurring exports. Run with the GUI closed and report the last result and next run. |
 | 4 | [ ] | Add one-off tarball backup CLI | Expose archive creation with source, destination, compression, and exclusion options. |
 | 5 | [ ] | Complete one-off rsync backup | Copy selected files and folders locally through the GUI or CLI. Record success only when rsync succeeds. |
