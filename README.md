@@ -40,11 +40,12 @@ This App is currently under **development**. So, This is not what a regular user
 Aiming to be an all-in-one, friendly to new-users, GUI based backup manager for Debian/Ubuntu based systems. The main purpose of this application is to help user backup and restore every component on a Debian/Ubuntu based system ergonomically, elegantly and separately.
 
 ## Contents
-- [ToDo List](#todo-list)
+- [ToDo List](ToDo.md)
 - [Download Latest Version](#download-latest-version)
 	- [Stores/Ubuntu Private Archive](#storesubuntu-private-archive)
 	- [Github Releases](#github-releases)
-- [Features and Screenshots](#features-and-screenshots)
+- [Features](#features)
+- [Screenshots](#screenshots)
 - [Dependencies](#dependencies)
 	- [Build Dependencies](#build-dependencies)
 	- [Runtime Dependencies](#runtime-dependencies)
@@ -61,44 +62,6 @@ Aiming to be an all-in-one, friendly to new-users, GUI based backup manager for 
 	- [Translation](#translation)
 - [Contributors](#contributors)
 	- [Authors](#author)
-
-## ToDo List
-
-LeapTime Manager aims to bring Timeshift’s system backup and restore, Mint Backup Tool’s APT and tarball workflows, luckyBackup’s rsync synchronization, and Syncthing’s local-network backup and sync use case into one tool for Debian and Ubuntu. System backups will use rsync and support local drives, LAN computers over SSH, and mounted network drives. For SFTP destinations, rsync will write to a locally mounted path.
-
-Every GUI operation must also be available through CLI commands and options that run without a desktop session. New features ship with both interfaces in the same commit, using a shared backend. CLI commands must support noninteractive use and report failures through exit status. Each unchecked item below is one feature and one commit, in implementation order.
-
-### APT backups and existing operations
-
-- [x] Export an APT package list from the GUI.
-- [x] Restore selected APT packages from a list in the GUI.
-- [x] **APT backup CLI** — Export a package list without launching the GUI.
-- [x] **APT restore CLI** — Restore packages from a saved list with options for package selection and unattended confirmation.
-- [ ] **Scheduled APT backups** — Create, change, and disable a recurring export. Run it with the GUI closed and report the last result and next run.
-- [ ] **One-off tarball backup CLI** — Expose the existing archive creation workflow, including source and exclusion options.
-- [ ] **One-off rsync backup** — Complete the local copy workflow and expose it through the CLI. Record success only when rsync succeeds.
-- [ ] **Tarball data restore** — Restore an existing archive to a chosen directory with an explicit overwrite policy.
-- [ ] **Rsync data restore** — Restore an existing rsync copy to a chosen directory with the same conflict handling.
-- [ ] **Backup inventory CLI** — List registered backups and show their details and locations for headless inspection.
-- [ ] **Backup removal CLI** — Expose backup removal with the same confirmation and deletion behavior as the GUI.
-
-### Data synchronization and version history
-
-- [ ] **Compressed Sync** — Keep one current tar archive for selected files and folders. Publish its replacement only after a successful run.
-- [ ] **Rsync Sync** — Keep one current mirror in a dedicated destination. Make the effect of source deletions explicit.
-- [ ] **Scheduled Sync** — Run either Sync method at a user-defined interval and expose the job’s status.
-- [ ] **Compressed incremental backups** — Store changes in compressed increments and let users restore a selected point in time.
-- [ ] **Rsync incremental backups** — Create dated, browsable restore points that reuse unchanged files and allow recovery from a selected version.
-- [ ] **Scheduled incremental backups** — Run either incremental method at a user-defined interval and expose the job’s status.
-
-### System backups and network destinations
-
-- [ ] **Local rsync system snapshots** — Capture the system to a local drive, preserving metadata needed for restore and excluding runtime filesystems and the backup destination.
-- [ ] **System snapshot restore** — Restore a selected system snapshot from a recovery environment, with a target review and explicit confirmation.
-- [ ] **Mounted network destinations** — Use mounted LAN drives for rsync jobs and fail the job if the selected mount is unavailable.
-- [ ] **Rsync over SSH destinations** — Back up, sync, and restore against an rsync-capable LAN computer over SSH.
-- [ ] **Mounted SFTP destinations** — Configure an SFTP mount for rsync backup, sync, and restore, and check that the mount is available before a run.
-- [ ] **Scheduled system snapshots** — Run system backup at a user-defined interval with the same job controls as scheduled data backups.
 
 ## Download Latest Version
 
@@ -118,10 +81,13 @@ Get the debian package archive from GitHub. For installation, check [here](#inst
 	<a href="https://github.com/mamolinux/leaptime-manager/releases/download/1.0.4/leaptime-manager_1.0.4_all.deb">Download Binary (.deb)</a>
 </p>
 
-## Features and Screenshots
-1. Backup manually installed Apt packages to a list
-2. Restore apt packages from backup lists
-3. Backup user data to a tarball.
+## Features
+
+- **APT package backup** — Export a list of manually installed packages from the GUI or with `leaptime-manager apt backup`.
+- **APT package restore** — Restore selected packages from a saved list using the GUI or `leaptime-manager apt restore`. The CLI supports dry runs and unattended confirmation.
+- **User data backup** — Archive selected files and folders to a tarball from the GUI.
+
+## Screenshots
 
 <p align="center">
 	<img src="https://github.com/hsbasu/leaptime-manager/raw/gh-pages/screenshots/main-window-light.png" alt="Main Window (Light)">
@@ -239,18 +205,18 @@ After it is installed, run `leaptime-manager` from terminal or use the `leaptime
 Use the following command to export a restore-compatible APT package list without a desktop session.
 
 ```sh
-leaptime-manager apt-backup --output packages.list
+leaptime-manager apt backup --output packages.list
 ```
 
 Choose a new output file. The command excludes packages recorded by the OS
-installer when its package list is available. Run `leaptime-manager apt-backup --help` for command options.
+installer when its package list is available. Run `leaptime-manager apt backup --help` for command options.
 
-Preview a restore with `leaptime-manager apt-restore packages.list --dry-run`.
+Preview a restore with `leaptime-manager apt restore packages.list --dry-run`.
 By default, restore considers every package in the file. Repeat `--package NAME`
 to select specific entries. Already-installed packages are skipped. A selected
 package without a downloadable candidate stops the restore before installation.
 
-Run `sudo leaptime-manager apt-restore packages.list` to review and confirm the
+Run `sudo leaptime-manager apt restore packages.list` to review and confirm the
 install. Add `--yes` for unattended execution.
 Coming Soon or create a PR.
 

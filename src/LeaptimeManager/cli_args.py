@@ -44,9 +44,13 @@ def command_line_args():
 	parser.add_argument('-v', '--verbose', action='store_true', dest='show_debug', default=False, help=_("Print debug messages to stdout i.e. terminal"))
 	parser.add_argument('-V', '--version', action='store_true', dest='show_version', default=False, help=_("Show version and exit"))
 	
-	subcommands = parser.add_subparsers(dest="command")
-	apt_backup = subcommands.add_parser(
-		"apt-backup",
+	parser.set_defaults(operation=None)
+	groups = parser.add_subparsers(dest="feature")
+	apt = groups.add_parser("apt", help=_("Back up and restore APT packages"))
+	apt_operations = apt.add_subparsers(dest="operation")
+	apt_operations.required = True
+	apt_backup = apt_operations.add_parser(
+		"backup",
 		help=_("Export manually installed APT packages"),
 		description=_("Save a restore-compatible list of manually installed APT packages, excluding packages recorded by the OS installer when that record is available."),
 	)
@@ -55,8 +59,8 @@ def command_line_args():
 		help=_("Write the package list to a new file"),
 	)
 
-	apt_restore = subcommands.add_parser(
-		"apt-restore", help=_("Restore packages from a saved APT package list"),
+	apt_restore = apt_operations.add_parser(
+		"restore", help=_("Restore packages from a saved APT package list"),
 	)
 	apt_restore.add_argument("input", metavar="FILE", help=_("Saved package list"))
 	apt_restore.add_argument(

@@ -110,10 +110,10 @@ def start_LTMCli():
 		print("%s: version %s" % (APP, __version__))
 		return 0
 
-	if args.start_window and args.command:
+	if args.start_window and args.feature:
 		parser.error(_("--gui cannot be used with a command"))
 
-	if args.command == "apt-backup":
+	if (args.feature, args.operation) == ("apt", "backup"):
 		try:
 			import apt_pkg
 			from LeaptimeManager.appBackup_backend import AppBackup_backend
@@ -131,7 +131,7 @@ def start_LTMCli():
 
 		return 0
 
-	if args.command == "apt-restore":
+	if (args.feature, args.operation) == ("apt", "restore"):
 		return restore_apt_packages(args)
 
 	if args.start_window:
